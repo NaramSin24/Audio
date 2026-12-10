@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Salo Game">
 <meta name="theme-color" content="#0b0d14">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png?v=6">
-<link rel="icon" type="image/png" href="icon-180.png?v=6">
+<link rel="apple-touch-icon" href="icon-180.png?v=7">
+<link rel="icon" type="image/png" href="icon-180.png?v=7">
 <title>Salo Game</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -490,7 +490,7 @@ function pintarTitulo(){
   else{if(Math.floor(tiempo*4)%2===0)letrero('PUSH START',W/2,192,'#ffd23f',16);
     if(maxNivel>0){cx.fillStyle='rgba(30,40,90,.8)';cx.fillRect(W/2-110,207,220,20);letrero('CONTINUE  NIVEL '+(maxNivel+1),W/2,217,'#9fc3ff',10)}}
   if(!AC||AC.state!=='running')letrero('🔊 Toca la pantalla para activar el sonido',W/2,236,'#9fc3ff',8);
-  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC  v6',52,262,'#fff',8);
+  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC  v7',52,262,'#fff',8);
   // líneas de tubo de recreativa
   cx.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1)}
 
