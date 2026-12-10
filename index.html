@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Te mando un audio">
+<meta name="apple-mobile-web-app-title" content="Salo Game">
 <meta name="theme-color" content="#0b0d14">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Te mando un audio</title>
+<title>Salo Game</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:#0b0d14;overflow:hidden;touch-action:none;color:#fff;font-family:ui-monospace,Menlo,monospace}
@@ -53,7 +53,7 @@ canvas{display:block;image-rendering:auto;background:#000}
 <script>
 'use strict';
 /* =====================================================================
-   TE MANDO UN AUDIO — beat'em up de recreativa.
+   SALO GAME — beat'em up de recreativa.
    El agente avanza por la comisaría y las calles de Valencia
    lanzando notas de voz interminables a los vándalos, que caen dormidos.
    ===================================================================== */
@@ -89,7 +89,7 @@ function pintarSprite(tipo,i,x,y,mira,escala=1,alfa=1,tinte){
 
 /* ---------- Sonido (sintetizado, sin archivos) ---------- */
 let AC=null,musicaOn=true,gainMus=null;
-function audioIni(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();gainMus=AC.createGain();gainMus.gain.value=0.08;gainMus.connect(AC.destination);musica()}catch(e){}}
+function audioIni(){if(AC)return;prepararVoz();try{AC=new (window.AudioContext||window.webkitAudioContext)();gainMus=AC.createGain();gainMus.gain.value=0.08;gainMus.connect(AC.destination);musica()}catch(e){}}
 function sfx(tipo){
   if(!AC||!musicaOn&&false)return;try{if(AC.state==='suspended')AC.resume()}catch(e){}
   const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
@@ -102,21 +102,35 @@ function sfx(tipo){
     objeto:()=>{o.type='square';[660,880,1320].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*0.07));g.gain.setValueAtTime(0.07,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.stop(t+0.26)},
     carga:()=>{o.type='sine';o.frequency.setValueAtTime(400,t);g.gain.setValueAtTime(0.03,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.05);o.stop(t+0.06)},
   };o.start(t);(P[tipo]||P.golpe)()}
-// Musiquilla de recreativa en bucle
+// Música original de recreativa: rock en La menor, bajo a octavas, solista de onda cuadrada y batería de ruido
+let RUIDO=null;
+function ruido(){if(RUIDO)return RUIDO;const b=AC.createBuffer(1,AC.sampleRate*0.3,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return RUIDO=b}
+function bateria(t,tipo){
+  if(tipo==='bombo'){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+0.12);g.gain.setValueAtTime(1.4,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.15);o.connect(g);g.connect(gainMus);o.start(t);o.stop(t+0.16);return}
+  const n=AC.createBufferSource();n.buffer=ruido();const f=AC.createBiquadFilter(),g=AC.createGain();
+  if(tipo==='caja'){f.type='bandpass';f.frequency.value=1800;g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.14)}
+  else{f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.01,t+0.04)}
+  n.connect(f);f.connect(g);g.connect(gainMus);n.start(t);n.stop(t+0.15)}
+function nota(t,midi,dur,tipo,vol){const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*0.7);g.gain.exponentialRampToValueAtTime(0.005,t+dur);o.connect(g);g.connect(gainMus);o.start(t);o.stop(t+dur+0.02)}
 function musica(){
-  if(!AC)return;const bpm=132,c=60/bpm/2;
-  const bajo=[45,45,57,45,43,43,55,43,41,41,53,41,43,43,55,47];
-  const mel=[69,0,72,74,76,0,74,72,67,0,69,72,71,0,67,0, 69,0,72,74,76,79,76,74,72,0,71,67,69,0,0,0];
-  const f=n=>440*Math.pow(2,(n-69)/12);
-  let t0=AC.currentTime+0.1;
+  if(!AC)return;const bpm=150,c=60/bpm/2; // corcheas
+  // acordes por compás: Am Am F G | Am Am F E
+  const raiz=[45,45,41,43,45,45,41,40];
+  // solista (corcheas): número = nota, -1 = mantener, 0 = silencio
+  const sol=[69,-1,72,-1,76,-1,74,72, 74,-1,-1,72,69,-1,67,69, 72,-1,-1,-1,77,-1,76,74, 74,-1,72,71,67,-1,-1,-1,
+             81,-1,79,-1,76,-1,79,81, 79,-1,76,74,76,-1,-1,-1, 77,-1,76,74,72,-1,74,76, 71,-1,72,74,76,-1,80,-1];
+  let t0=AC.currentTime+0.15;
   const prog=()=>{if(!AC)return;
-    while(t0<AC.currentTime+1.2){
-      for(let i=0;i<32;i++){const t=t0+i*c;
-        const nb=bajo[Math.floor(i/2)%16];
-        if(i%2===0){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f(nb);g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.01,t+c*1.8);o.connect(g);g.connect(gainMus);o.start(t);o.stop(t+c*1.9)}
-        const nm=mel[i];if(nm){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f(nm);g.gain.setValueAtTime(0.35,t);g.gain.exponentialRampToValueAtTime(0.01,t+c*0.9);o.connect(g);g.connect(gainMus);o.start(t);o.stop(t+c)}}
-      t0+=32*c}
-    setTimeout(prog,400)};prog()}
+    while(t0<AC.currentTime+1.5){
+      for(let i=0;i<64;i++){const t=t0+i*c,comp=Math.floor(i/8),pos=i%8,r=raiz[comp];
+        nota(t,r+(pos%2?12:0),c*0.9,'triangle',0.9);                 // bajo a octavas
+        if(pos%2===0)nota(t,r+24+(pos%4?7:0),c*0.5,'square',0.12);    // quinta de guitarra
+        const n=sol[i];if(n>0){let k=i+1;while(k<64&&sol[k]===-1)k++;nota(t,n,c*(k-i)*0.95,'square',0.28)}
+        if(pos===0||pos===4)bateria(t,'bombo');if(pos===2||pos===6)bateria(t,'caja');bateria(t,'charles')}
+      t0+=64*c}
+    setTimeout(prog,500)};prog()}
+function sfxMoneda(){if(!AC)return;const t=AC.currentTime;[[988,0],[1319,0.08]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.12,t+d);g.gain.exponentialRampToValueAtTime(0.001,t+d+0.35);o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+0.36)})}
 function ponerMusica(on){musicaOn=on;if(gainMus)gainMus.gain.value=on?0.08:0}
 
 /* ---------- Controles ---------- */
@@ -165,7 +179,7 @@ const TIPOS={
 };
 
 /* ---------- Estado ---------- */
-let estado='titulo',pausa=false,nivel=0,puntos=0,record=+(localStorage.getItem('tmua.record')||0),maxNivel=+(localStorage.getItem('tmua.nivel')||0);
+let creditos=0,tMoneda=0,estado='titulo',pausa=false,nivel=0,puntos=0,record=+(localStorage.getItem('tmua.record')||0),maxNivel=+(localStorage.getItem('tmua.nivel')||0);
 let H0,enem=[],proy=[],textos=[],objetos=[],obst=[],camX=0,camMax=0,olas=[],olaActiva=null,colaSpawn=[],tSpawn=0,tAviso=0,tCartel=0,fondo=null,tiempo=0,fin=null;
 function nuevoHeroe(){return{x:60,y:SUELO,vx:0,vy:0,suelo:true,mira:1,bat:100,inv:0,herido:0,lanz:0,carga:0,cargando:false,anim:0,ancho:26,alto:84,frio:0}}
 function empezarNivel(n){
@@ -202,6 +216,7 @@ function bucle(t){
 requestAnimationFrame(bucle);
 
 function actualizar(dt){
+  tMoneda=Math.max(0,tMoneda-dt);
   if(estado==='cartel'){tCartel-=dt;if(tCartel<=0)estado='juego';return}
   if(estado!=='juego')return;
   const h=H0,L=NIVELES[nivel];
@@ -253,12 +268,26 @@ function guardarRecord(){if(puntos>record){record=puntos;localStorage.setItem('t
 
 const FRASES=['«Bueno, te cuento…»','«…y entonces…»','«Espera, que me llaman»','«Lo que te iba diciendo…»','«Esto es rápido, ¿eh?»','«Te lo resumo…»','«No, escucha, escucha…»','«Parte 2 de 5»'];
 function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+// Si algún día hay grabación real de la voz, se pone aquí su archivo (p. ej. 'audio/melafo.mp3')
+const GRABACION='';
+let VOZ=null,GRAB=null;
+function prepararVoz(){
+  if(GRABACION)try{const a=new Audio(GRABACION);a.preload='auto';a.addEventListener('canplaythrough',()=>{GRAB=a},{once:true});a.load()}catch(e){}
+  if(!('speechSynthesis' in window))return;
+  const elegir=()=>{const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));VOZ=vs.find(v=>/es-ES/i.test(v.lang)&&/jorge|diego|pablo|male|hombre/i.test(v.name))||vs.find(v=>/es-ES/i.test(v.lang))||vs[0]||null};
+  elegir();speechSynthesis.onvoiceschanged=elegir;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function melafo(){
+  if(!musicaOn&&false)return;
+  if(GRAB){try{const a=GRAB.cloneNode();a.volume=1;a.play().catch(()=>{})}catch(e){}return}
+  if(!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('¡Melafo!');u.lang='es-ES';if(VOZ)u.voice=VOZ;u.rate=1.25;u.pitch=0.8;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 function dispararAudio(h){
   const p=Math.min(1,h.carga/1.2);
   const dur=5+p*p*(7*60+40);
   const dañ=1+Math.floor(p*3.2);
   proy.push({x:h.x+h.mira*22,y:h.y-52,vx:h.mira*(250+p*60),vida:1.6,t:0,r:9+p*7,p,dur,daño:dañ,atraviesa:p>0.75,tocados:new Set()});
-  h.lanz=0.28;h.frio=0.22;sfx('lanzar')}
+  h.lanz=0.28;h.frio=0.22;sfx('lanzar');melafo();texto(h.x+h.mira*30,h.y-96,'¡MELAFO!','#5fe08f',0.7)}
 function texto(x,y,t,c='#fff',v=1.2){textos.push({x,y,t,c,v,v0:v})}
 
 /* ---------- Enemigos ---------- */
@@ -299,14 +328,16 @@ function dañarHeroe(e){
 
 /* ---------- Pantallas y toques ---------- */
 function pulsarPantalla(){
-  if(estado==='titulo'){puntos=0;empezarNivel(0);return}
+  if(estado==='titulo'){if(cargadas<totalImgs)return;
+    if(!creditos){creditos=1;tMoneda=0.6;sfxMoneda();return}
+    if(tMoneda>0)return;creditos=0;puntos=0;empezarNivel(0);return}
   if(estado==='fin'){
     if(fin==='nivel'){if(nivel+1<NIVELES.length)empezarNivel(nivel+1);else{fin='victoria'}return}
     if(fin==='derrota'||fin==='victoria'){estado='titulo';return}}}
 function toqueLienzo(x,y){
   if(estado==='titulo'){
-    if(maxNivel>0&&y>196&&y<222&&x>W/2-110&&x<W/2+110){puntos=0;empezarNivel(maxNivel);return}
-    if(x<90&&y<30){ponerMusica(!musicaOn);return}
+    if(creditos&&maxNivel>0&&y>206&&y<228&&x>W/2-120&&x<W/2+120&&tMoneda<=0){creditos=0;puntos=0;empezarNivel(maxNivel);return}
+    if(x>W-90&&y<24){ponerMusica(!musicaOn);return}
     pulsarPantalla();return}
   if(estado==='fin')pulsarPantalla()}
 function alternarPausa(){if(estado==='juego'||estado==='cartel'){pausa=!pausa;document.getElementById('btPausa').textContent=pausa?'▶':'II'}}
@@ -409,20 +440,45 @@ function pintarFin(){
   else if(fin==='nivel'){letrero('¡ZONA DESPEJADA!',W/2,H/2-30,'#7CFF9E',22);letrero('Puntos: '+puntos,W/2,H/2+4,'#fff',11);letrero(nivel+1<NIVELES.length?'Toca para seguir':'Toca para terminar',W/2,H/2+34,'#9fc3ff',9)}
   else{letrero('FIN DEL SERVICIO',W/2,H/2-40,'#f2b544',24);letrero('Valencia duerme tranquila… de aburrimiento.',W/2,H/2-8,'#fff',10);letrero('Puntos: '+puntos+'   Récord: '+record,W/2,H/2+16,'#fff',10);letrero('Toca para volver al inicio',W/2,H/2+42,'#9fc3ff',9)}}
 
-let fondoTit=null;
+// Pantalla de inicio de recreativa: estrellas, título con relieve, skyline de Valencia y INSERT COIN
+const ESTRELLAS=Array.from({length:90},(_,i)=>({x:(i*97)%W,y:(i*53)%200,v:8+(i%5)*9,c:i%7}));
+function tituloGrande(txt,x,y,tam){
+  cx.font=`900 ${tam}px Impact,"Arial Black",ui-monospace,monospace`;cx.textAlign='center';cx.textBaseline='alphabetic';
+  // relieve hacia abajo
+  for(let d=7;d>0;d--){cx.fillStyle=d>5?'#2a0a00':'#7a1d00';cx.fillText(txt,x+d*0.6,y+d)}
+  const g=cx.createLinearGradient(0,y-tam*0.8,0,y);g.addColorStop(0,'#fff6b0');g.addColorStop(0.35,'#ffd23f');g.addColorStop(0.6,'#ff8a1f');g.addColorStop(1,'#d8241f');
+  cx.lineWidth=4;cx.strokeStyle='#120400';cx.lineJoin='round';cx.strokeText(txt,x,y);cx.fillStyle=g;cx.fillText(txt,x,y);
+  // brillo que recorre las letras
+  const bx=((tiempo*160)%(W+200))-100;cx.save();cx.globalCompositeOperation='source-atop';cx.restore();
+  cx.save();cx.beginPath();cx.rect(bx,y-tam,26,tam+4);cx.clip();cx.fillStyle='rgba(255,255,255,.55)';cx.fillText(txt,x,y);cx.restore()}
 function pintarTitulo(){
-  if(!fondoTit)fondoTit=pintarFondo(NIVELES[2]);
-  const off=(tiempo*20)%1000;camX=off;pintarCapas(NIVELES[2],fondoTit);camX=0;
-  cx.fillStyle='rgba(5,8,20,.55)';cx.fillRect(0,0,W,H);
-  letrero('TE MANDO',W/2,48,'#fff',30);letrero('UN AUDIO',W/2,82,'#5fe08f',34);
-  pintarAudio(W/2+130,66,12,463,1);
-  pintarSprite('heroe',FR.heroe.andar[Math.floor(tiempo*8)%4],120,232,1,1.15);
-  pintarSprite('grafitero',FR.enemigo.andar[Math.floor(tiempo*7)%4],380,232,-1);
-  if(cargadas<totalImgs)letrero('Cargando… '+Math.round(cargadas/totalImgs*100)+'%',W/2,170,'#fff',11);
-  else if(Math.floor(tiempo*2)%2===0)letrero('TOCA PARA EMPEZAR',W/2,170,'#f2b544',14);
-  if(maxNivel>0){cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(W/2-110,197,220,24);letrero('Continuar desde el nivel '+(maxNivel+1),W/2,209,'#9fc3ff',10)}
-  letrero('Récord: '+record,W/2,250,'#fff',9);
-  letrero('MÚSICA '+(musicaOn?'SÍ':'NO'),12,16,'#fff',8,'left')}
+  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+  // estrellas que se desplazan
+  for(const e of ESTRELLAS){const x=(e.x-tiempo*e.v)%W;cx.fillStyle=['#fff','#9fc3ff','#ffd27a','#fff','#7cf','#fff','#f9c'][e.c];cx.fillRect(x<0?x+W:x,e.y,e.c%3?1:2,e.c%3?1:2)}
+  // skyline de Valencia en silueta (Torres de Serranos, Micalet, Hemisfèric)
+  cx.fillStyle='#16123a';
+  cx.fillRect(30,196,40,74);cx.fillRect(100,196,40,74);cx.fillRect(70,212,30,58);for(let i=0;i<4;i++){cx.fillRect(30+i*11,190,6,6);cx.fillRect(100+i*11,190,6,6)}
+  cx.fillRect(205,160,20,110);cx.fillRect(201,156,28,6);cx.beginPath();cx.moveTo(209,156);cx.lineTo(215,140);cx.lineTo(221,156);cx.fill();
+  cx.beginPath();cx.ellipse(370,236,70,26,0,Math.PI,0);cx.fill();cx.fillRect(300,236,140,40);
+  cx.beginPath();cx.moveTo(250,270);cx.quadraticCurveTo(290,170,330,200);cx.lineTo(320,270);cx.fill();
+  cx.fillStyle='#0b0820';cx.fillRect(0,252,W,18);
+  // título
+  tituloGrande('SALO',W/2,92,74);tituloGrande('GAME',W/2,158,74);
+  pintarAudio(W/2+118,40,10,463,1);
+  // protagonista y un vándalo a los lados
+  pintarSprite('heroe',FR.heroe.andar[Math.floor(tiempo*8)%4],70,256,1,1.05);
+  pintarSprite('punki',FR.enemigo.andar[Math.floor(tiempo*7)%4],418,256,-1,0.95);
+  // marcadores de recreativa
+  letrero('1UP',40,14,'#ff4a4a',9);letrero(String(puntos).padStart(6,'0'),40,26,'#fff',9);
+  letrero('HI-SCORE',W/2,14,'#ff4a4a',9);letrero(String(record).padStart(6,'0'),W/2,26,'#fff',9);
+  letrero('MÚSICA '+(musicaOn?'SÍ':'NO'),W-46,14,'#9fc3ff',8);
+  if(cargadas<totalImgs)letrero('LOADING '+Math.round(cargadas/totalImgs*100)+'%',W/2,192,'#fff',12);
+  else if(!creditos){if(Math.floor(tiempo*2.2)%2===0)letrero('INSERT COIN',W/2,192,'#ffffff',16)}
+  else{if(Math.floor(tiempo*4)%2===0)letrero('PUSH START',W/2,192,'#ffd23f',16);
+    if(maxNivel>0){cx.fillStyle='rgba(30,40,90,.8)';cx.fillRect(W/2-110,207,220,20);letrero('CONTINUE  NIVEL '+(maxNivel+1),W/2,217,'#9fc3ff',10)}}
+  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC',42,262,'#fff',8);
+  // líneas de tubo de recreativa
+  cx.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1)}
 
 /* ---------- Escenarios ---------- */
 // Se pintan una vez en lienzos aparte (a doble resolución) y luego se recortan según la cámara.
