@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Salo Game">
 <meta name="theme-color" content="#0b0d14">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=6">
+<link rel="icon" type="image/png" href="icon-180.png?v=6">
 <title>Salo Game</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -72,7 +72,7 @@ function ajustar(){
 addEventListener('resize',ajustar);ajustar();
 
 /* ---------- Sprites ---------- */
-const META={"heroe":[{"f":"heroe-quieto.png","w":73,"h":176,"ax":35},{"f":"heroe-andar1.png","w":84,"h":172,"ax":38},{"f":"heroe-andar2.png","w":84,"h":173,"ax":39},{"f":"heroe-andar3.png","w":83,"h":175,"ax":39},{"f":"heroe-andar4.png","w":90,"h":164,"ax":40},{"f":"heroe-lanzar.png","w":140,"h":163,"ax":61},{"f":"heroe-golpe.png","w":95,"h":151,"ax":42}],"grafitero":[{"f":"grafitero-andar1.png","w":93,"h":150,"ax":51},{"f":"grafitero-andar2.png","w":90,"h":148,"ax":48},{"f":"grafitero-andar3.png","w":91,"h":151,"ax":49},{"f":"grafitero-ataque.png","w":130,"h":136,"ax":76},{"f":"grafitero-golpe.png","w":74,"h":139,"ax":41}],"punki":[{"f":"punki-andar1.png","w":112,"h":172,"ax":72},{"f":"punki-andar2.png","w":119,"h":172,"ax":77},{"f":"punki-andar3.png","w":116,"h":173,"ax":72},{"f":"punki-ataque.png","w":143,"h":153,"ax":87},{"f":"punki-golpe.png","w":172,"h":157,"ax":71}],"maton":[{"f":"maton-andar1.png","w":142,"h":190,"ax":74},{"f":"maton-andar2.png","w":137,"h":188,"ax":72},{"f":"maton-andar3.png","w":134,"h":190,"ax":70},{"f":"maton-ataque.png","w":170,"h":191,"ax":96},{"f":"maton-golpe.png","w":125,"h":177,"ax":66}]};
+const META={"heroe":[{"f":"heroe-quieto.png","w":73,"h":176,"ax":35},{"f":"heroe-andar1.png","w":85,"h":172,"ax":39},{"f":"heroe-andar2.png","w":83,"h":173,"ax":39},{"f":"heroe-andar3.png","w":84,"h":176,"ax":39},{"f":"heroe-andar4.png","w":90,"h":165,"ax":40},{"f":"heroe-lanzar.png","w":143,"h":164,"ax":62},{"f":"heroe-golpe.png","w":96,"h":152,"ax":42}],"grafitero":[{"f":"grafitero-andar1.png","w":93,"h":150,"ax":51},{"f":"grafitero-andar2.png","w":90,"h":148,"ax":48},{"f":"grafitero-andar3.png","w":91,"h":151,"ax":49},{"f":"grafitero-ataque.png","w":130,"h":136,"ax":76},{"f":"grafitero-golpe.png","w":74,"h":139,"ax":41}],"punki":[{"f":"punki-andar1.png","w":112,"h":172,"ax":72},{"f":"punki-andar2.png","w":119,"h":172,"ax":77},{"f":"punki-andar3.png","w":116,"h":173,"ax":72},{"f":"punki-ataque.png","w":143,"h":153,"ax":87},{"f":"punki-golpe.png","w":172,"h":157,"ax":71}],"maton":[{"f":"maton-andar1.png","w":142,"h":190,"ax":74},{"f":"maton-andar2.png","w":137,"h":188,"ax":72},{"f":"maton-andar3.png","w":134,"h":190,"ax":70},{"f":"maton-ataque.png","w":170,"h":191,"ax":96},{"f":"maton-golpe.png","w":125,"h":177,"ax":66}]};
 const IMGS={};let cargadas=0,totalImgs=0;
 for(const k in META)for(const fr of META[k]){totalImgs++;const im=new Image();im.onload=()=>cargadas++;im.src='img/'+fr.f;fr.im=im}
 const FR={heroe:{quieto:0,andar:[1,2,3,4],lanzar:5,golpe:6},enemigo:{andar:[0,1,2,1],ataque:3,golpe:4}};
@@ -490,7 +490,7 @@ function pintarTitulo(){
   else{if(Math.floor(tiempo*4)%2===0)letrero('PUSH START',W/2,192,'#ffd23f',16);
     if(maxNivel>0){cx.fillStyle='rgba(30,40,90,.8)';cx.fillRect(W/2-110,207,220,20);letrero('CONTINUE  NIVEL '+(maxNivel+1),W/2,217,'#9fc3ff',10)}}
   if(!AC||AC.state!=='running')letrero('🔊 Toca la pantalla para activar el sonido',W/2,236,'#9fc3ff',8);
-  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC  v5',52,262,'#fff',8);
+  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC  v6',52,262,'#fff',8);
   // líneas de tubo de recreativa
   cx.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1)}
 
