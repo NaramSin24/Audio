@@ -89,6 +89,10 @@ function pintarSprite(tipo,i,x,y,mira,escala=1,alfa=1,tinte){
 
 /* ---------- Sonido (sintetizado, sin archivos) ---------- */
 let AC=null,musicaOn=true,gainMus=null;
+function desbloquear(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(AC){try{if(AC.state!=='running')AC.resume();const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}}
+['touchend','pointerup','click','keydown'].forEach(ev=>addEventListener(ev,()=>{audioIni();desbloquear()},{capture:true,passive:true}));
 function audioIni(){if(AC)return;prepararVoz();try{AC=new (window.AudioContext||window.webkitAudioContext)();gainMus=AC.createGain();gainMus.gain.value=0.08;gainMus.connect(AC.destination);musica()}catch(e){}}
 function sfx(tipo){
   if(!AC||!musicaOn&&false)return;try{if(AC.state==='suspended')AC.resume()}catch(e){}
@@ -135,7 +139,7 @@ function ponerMusica(on){musicaOn=on;if(gainMus)gainMus.gain.value=on?0.08:0}
 
 /* ---------- Controles ---------- */
 const TECLAS={},BOT={izq:false,der:false,saltar:false,audio:false};
-addEventListener('keydown',e=>{TECLAS[e.code]=true;audioIni();if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyP'||e.code==='Escape')alternarPausa();if(estado!=='juego'&&(e.code==='Enter'||e.code==='Space'))pulsarPantalla()});
+addEventListener('keydown',e=>{TECLAS[e.code]=true;audioIni();if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyP'||e.code==='Escape')alternarPausa();if(pausa&&e.code==='KeyQ')salirAlInicio();if(estado!=='juego'&&(e.code==='Enter'||e.code==='Space'))pulsarPantalla()});
 addEventListener('keyup',e=>{TECLAS[e.code]=false});
 function enlazar(id,k){const el=document.getElementById(id);
   const on=e=>{e.preventDefault();audioIni();BOT[k]=true;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){};if(estado!=='juego'&&k!=='izq'&&k!=='der')pulsarPantalla()};
@@ -335,6 +339,7 @@ function pulsarPantalla(){
     if(fin==='nivel'){if(nivel+1<NIVELES.length)empezarNivel(nivel+1);else{fin='victoria'}return}
     if(fin==='derrota'||fin==='victoria'){estado='titulo';return}}}
 function toqueLienzo(x,y){
+  if(pausa){if(Math.abs(x-W/2)<90){if(Math.abs(y-122)<15)alternarPausa();else if(Math.abs(y-162)<15)ponerMusica(!musicaOn);else if(Math.abs(y-202)<15)salirAlInicio()}return}
   if(estado==='titulo'){
     if(creditos&&maxNivel>0&&y>206&&y<228&&x>W/2-120&&x<W/2+120&&tMoneda<=0){creditos=0;puntos=0;empezarNivel(maxNivel);return}
     if(x>W-90&&y<24){ponerMusica(!musicaOn);return}
@@ -364,7 +369,10 @@ function pintar(){
   pintarHUD(L);
   if(estado==='cartel')pintarCartel(L);
   if(estado==='fin')pintarFin();
-  if(pausa){cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(0,0,W,H);letrero('PAUSA',W/2,H/2,'#fff',22)}}
+  if(pausa){cx.fillStyle='rgba(0,0,0,.7)';cx.fillRect(0,0,W,H);letrero('PAUSA',W/2,72,'#fff',24);
+    botonMenu('CONTINUAR',W/2,122,'#5fe08f');botonMenu('MÚSICA: '+(musicaOn?'SÍ':'NO'),W/2,162,'#9fc3ff');botonMenu('SALIR AL INICIO',W/2,202,'#ff6b4a')}}
+function botonMenu(t,x,y,c){cx.fillStyle='rgba(20,24,40,.9)';cx.fillRect(x-90,y-15,180,30);cx.strokeStyle=c;cx.lineWidth=2;cx.strokeRect(x-90,y-15,180,30);letrero(t,x,y,c,12)}
+function salirAlInicio(){pausa=false;document.getElementById('btPausa').textContent='II';guardarRecord();estado='titulo';creditos=0;enem=[];proy=[]}
 
 function letrero(t,x,y,c='#fff',tam=10,alin='center'){
   cx.font=`bold ${tam}px ui-monospace,Menlo,monospace`;cx.textAlign=alin;cx.textBaseline='middle';
@@ -476,6 +484,7 @@ function pintarTitulo(){
   else if(!creditos){if(Math.floor(tiempo*2.2)%2===0)letrero('INSERT COIN',W/2,192,'#ffffff',16)}
   else{if(Math.floor(tiempo*4)%2===0)letrero('PUSH START',W/2,192,'#ffd23f',16);
     if(maxNivel>0){cx.fillStyle='rgba(30,40,90,.8)';cx.fillRect(W/2-110,207,220,20);letrero('CONTINUE  NIVEL '+(maxNivel+1),W/2,217,'#9fc3ff',10)}}
+  if(!AC||AC.state!=='running')letrero('🔊 Toca la pantalla para activar el sonido',W/2,236,'#9fc3ff',8);
   letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC',42,262,'#fff',8);
   // líneas de tubo de recreativa
   cx.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1)}
