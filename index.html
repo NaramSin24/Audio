@@ -25,7 +25,7 @@ canvas{display:block;image-rendering:auto;background:#000}
 #btAudio{background:rgba(40,160,90,.55);border-color:#5fe08f;width:86px;height:86px}
 #btAudio.on{background:rgba(95,224,143,.75)}
 #btSaltar{background:rgba(60,90,200,.5);border-color:#8fb0ff}
-#btPausa{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:40px;height:40px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font:700 16px monospace;pointer-events:auto;z-index:5}
+#btPausa{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:64px;height:36px;font-size:13px!important;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;font:700 16px monospace;pointer-events:auto;z-index:5}
 #girar{position:fixed;left:0;right:0;text-align:center;font-size:13px;color:#aab;pointer-events:none}
 /* En vertical, los mandos van debajo de la pantalla del juego */
 @media (orientation:portrait){
@@ -48,7 +48,7 @@ canvas{display:block;image-rendering:auto;background:#000}
     <div class="bt" id="btAudio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
   </div>
 </div>
-<button id="btPausa" aria-label="Pausa">II</button>
+<button id="btPausa" aria-label="Menú">MENÚ</button>
 
 <script>
 'use strict';
@@ -135,6 +135,7 @@ function musica(){
       t0+=64*c}
     setTimeout(prog,500)};prog()}
 function sfxMoneda(){if(!AC)return;const t=AC.currentTime;[[988,0],[1319,0.08]].forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0.12,t+d);g.gain.exponentialRampToValueAtTime(0.001,t+d+0.35);o.connect(g);g.connect(AC.destination);o.start(t+d);o.stop(t+d+0.36)})}
+setInterval(()=>{if(AC&&AC.state!=='running')try{AC.resume()}catch(e){}},1000);
 function ponerMusica(on){musicaOn=on;if(gainMus)gainMus.gain.value=on?0.08:0}
 
 /* ---------- Controles ---------- */
@@ -346,8 +347,9 @@ function toqueLienzo(x,y){
     if(creditos&&maxNivel>0&&y>206&&y<228&&x>W/2-120&&x<W/2+120&&tMoneda<=0){creditos=0;puntos=0;empezarNivel(maxNivel);return}
     if(x>W-90&&y<24){ponerMusica(!musicaOn);return}
     pulsarPantalla();return}
+  if((estado==='juego'||estado==='cartel')&&x>W/2+40&&x<W/2+98&&y<28){alternarPausa();return}
   if(estado==='fin')pulsarPantalla()}
-function alternarPausa(){if(estado==='juego'||estado==='cartel'){pausa=!pausa;document.getElementById('btPausa').textContent=pausa?'▶':'II'}}
+function alternarPausa(){if(estado==='juego'||estado==='cartel'){pausa=!pausa;document.getElementById('btPausa').textContent=pausa?'▶':'MENÚ'}}
 
 /* =====================================================================
    DIBUJO
@@ -374,7 +376,7 @@ function pintar(){
   if(pausa){cx.fillStyle='rgba(0,0,0,.7)';cx.fillRect(0,0,W,H);letrero('PAUSA',W/2,72,'#fff',24);
     botonMenu('CONTINUAR',W/2,122,'#5fe08f');botonMenu('MÚSICA: '+(musicaOn?'SÍ':'NO'),W/2,162,'#9fc3ff');botonMenu('SALIR AL INICIO',W/2,202,'#ff6b4a')}}
 function botonMenu(t,x,y,c){cx.fillStyle='rgba(20,24,40,.9)';cx.fillRect(x-90,y-15,180,30);cx.strokeStyle=c;cx.lineWidth=2;cx.strokeRect(x-90,y-15,180,30);letrero(t,x,y,c,12)}
-function salirAlInicio(){pausa=false;document.getElementById('btPausa').textContent='II';guardarRecord();estado='titulo';creditos=0;enem=[];proy=[]}
+function salirAlInicio(){pausa=false;document.getElementById('btPausa').textContent='MENÚ';guardarRecord();estado='titulo';creditos=0;enem=[];proy=[]}
 
 function letrero(t,x,y,c='#fff',tam=10,alin='center'){
   cx.font=`bold ${tam}px ui-monospace,Menlo,monospace`;cx.textAlign=alin;cx.textBaseline='middle';
@@ -438,6 +440,7 @@ function pintarHUD(L){
   letrero(Math.round(h.bat)+'%',x+56,y+7,'#fff',9,'left');
   letrero('PUNTOS '+String(puntos).padStart(6,'0'),W-52,16,'#f2b544',9,'right');
   letrero(L.nombre,W/2,14,'#fff',9);
+  cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(W/2+44,4,50,20);cx.strokeStyle='#fff';cx.lineWidth=1;cx.strokeRect(W/2+44,4,50,20);letrero('MENÚ',W/2+69,14,'#fff',9);
   if(tAviso>0&&Math.floor(tAviso*3)%2===0)letrero('¡SIGUE! →',W-70,H/2-20,'#f2b544',16);
   if(!olaActiva&&olas.every(o=>o.hecha)&&estado==='juego')letrero('FIN DE ZONA →',W-70,H/2+10,'#7CFF9E',10)}
 function pintarCartel(L){
@@ -487,7 +490,7 @@ function pintarTitulo(){
   else{if(Math.floor(tiempo*4)%2===0)letrero('PUSH START',W/2,192,'#ffd23f',16);
     if(maxNivel>0){cx.fillStyle='rgba(30,40,90,.8)';cx.fillRect(W/2-110,207,220,20);letrero('CONTINUE  NIVEL '+(maxNivel+1),W/2,217,'#9fc3ff',10)}}
   if(!AC||AC.state!=='running')letrero('🔊 Toca la pantalla para activar el sonido',W/2,236,'#9fc3ff',8);
-  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC',42,262,'#fff',8);
+  letrero('CREDIT '+creditos,W-42,262,'#fff',8);letrero('© 2026 VIC  v5',52,262,'#fff',8);
   // líneas de tubo de recreativa
   cx.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<H;y+=3)cx.fillRect(0,y,W,1)}
 
