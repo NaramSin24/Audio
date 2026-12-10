@@ -93,7 +93,7 @@ function desbloquear(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   if(AC){try{if(AC.state!=='running')AC.resume();const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>addEventListener(ev,()=>{audioIni();desbloquear()},{capture:true,passive:true}));
-function audioIni(){if(AC)return;prepararVoz();try{AC=new (window.AudioContext||window.webkitAudioContext)();gainMus=AC.createGain();gainMus.gain.value=0.08;gainMus.connect(AC.destination);musica()}catch(e){}}
+function audioIni(){if(AC)return;prepararVoz();try{AC=new (window.AudioContext||window.webkitAudioContext)();gainMus=AC.createGain();gainMus.gain.value=0.08;gainMus.connect(AC.destination);cargarMelafo();musica()}catch(e){}}
 function sfx(tipo){
   if(!AC||!musicaOn&&false)return;try{if(AC.state==='suspended')AC.resume()}catch(e){}
   const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
@@ -281,9 +281,11 @@ function prepararVoz(){
   const elegir=()=>{const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));VOZ=vs.find(v=>/es-ES/i.test(v.lang)&&/jorge|diego|pablo|male|hombre/i.test(v.name))||vs.find(v=>/es-ES/i.test(v.lang))||vs[0]||null};
   elegir();speechSynthesis.onvoiceschanged=elegir;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+// «¡Melafo!»: grabación en audio/melafo.mp3 reproducida con el mismo motor que la música
+let BUF_MELAFO=null;
+function cargarMelafo(){try{fetch('audio/melafo.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b,d=>{BUF_MELAFO=d},()=>{}))}catch(e){}}
 function melafo(){
-  if(!musicaOn&&false)return;
-  if(GRAB){try{const a=GRAB.cloneNode();a.volume=1;a.play().catch(()=>{})}catch(e){}return}
+  if(AC&&BUF_MELAFO){try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BUF_MELAFO;s.playbackRate.value=0.96+Math.random()*0.12;g.gain.value=1.3;s.connect(g);g.connect(AC.destination);s.start()}catch(e){}return}
   if(!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('¡Melafo!');u.lang='es-ES';if(VOZ)u.voice=VOZ;u.rate=1.25;u.pitch=0.8;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
 function dispararAudio(h){
